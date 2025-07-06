@@ -14,11 +14,10 @@ type App struct {
 }
 
 func New(
-	ctx context.Context,
 	log *slog.Logger,
 	cfg config.Config,
 ) *App {
-	storage, err := psql.NewPSQLStorage(ctx, cfg.DB)
+	storage, err := psql.NewPSQLStorage(context.Background(), cfg.DB)
 	if err != nil {
 		panic(err)
 	}

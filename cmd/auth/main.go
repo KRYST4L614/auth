@@ -3,7 +3,6 @@ package main
 import (
 	"auth_server2/internal/app"
 	"auth_server2/internal/config"
-	"context"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -25,20 +24,14 @@ func main() {
 
 	log := setupLogger(cfg.Env)
 
-	storageContext, cancel := context.WithCancel(context.Background())
-
-	application := app.New(storageContext, log, *cfg)
+	application := app.New(log, *cfg)
 
 	go application.GRPCServer.MustRun()
 
 	<-stop
 
 	application.GRPCServer.Stop()
-	cancel()
-	log.Info("app stopped")
-
-	// TODO: инициализировать приложение (которое инициализирует подключение к БД, используя конфиг)
-	// TODO: запустить gRPC-сервер приложения
+	log.Info("app gracefully stopped")
 }
 
 // setupLogger setup logger depends of environment value from config

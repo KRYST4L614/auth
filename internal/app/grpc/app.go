@@ -83,5 +83,5 @@ func (a *App) Stop() {
 
 	log.Info("stopping gRPC server", slog.Int("port", a.port))
 
-	a.gRPCServer.Stop()
+	a.gRPCServer.GracefulStop()
 }

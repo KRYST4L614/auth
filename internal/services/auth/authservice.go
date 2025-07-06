@@ -21,7 +21,7 @@ type UserSaver interface {
 		ctx context.Context,
 		email string,
 		passHash []byte,
-	) (uid int, err error)
+	) (user *models.User, err error)
 }
 
 type UserProvider interface {
@@ -76,7 +76,7 @@ func (as AuthService) Register(
 
 	log := as.log.With(
 		slog.String("op", op),
-		slog.With("email", email),
+		slog.String("email", email),
 	)
 
 	log.Info("registration user")
@@ -88,14 +88,14 @@ func (as AuthService) Register(
 		return 0, fmt.Errorf("%s:%w", op, err)
 	}
 
-	userID, err := as.userSaver.SaveUser(ctx, email, passHash)
+	user, err := as.userSaver.SaveUser(ctx, email, passHash)
 	if err != nil {
 		log.Error("failed to save new user", slog.String("error", err.Error()))
 
 		return 0, fmt.Errorf("%s:%w", op, err)
 	}
 
-	return userID, nil
+	return user.ID, nil
 }
 
 func (as AuthService) Login(
@@ -109,6 +109,7 @@ func (as AuthService) Login(
 	log := as.log.With(
 		slog.String("op", op),
 		slog.String("email", email),
+		slog.Int("appID", appID),
 	)
 
 	log.Info("try to login user")
@@ -118,7 +119,7 @@ func (as AuthService) Login(
 		if errors.Is(err, storage.ErrUserNotFound) {
 			log.Warn("user doesn't exists", slog.String("error", err.Error()))
 
-			return "", fmt.Errorf("%s:%w", op, ErrInvalidCredentials)
+			return "", fmt.Errorf("%s:%w", op, err)
 		}
 
 		log.Error("failed to get user", slog.String("error", err.Error()))
@@ -134,7 +135,12 @@ func (as AuthService) Login(
 
 	app, err := as.appProvider.App(ctx, appID)
 	if err != nil {
-		log.Warn(fmt.Sprintf("failed to get app with appID: %s", appID))
+		if errors.Is(err, storage.ErrAppNotFound) {
+			log.Info("app not found")
+
+			return "", fmt.Errorf("%s:%w", op, err)
+		}
+		log.Info("failed to get app", slog.String("error", err.Error()))
 
 		return "", fmt.Errorf("%s:%w", op, err)
 	}
@@ -143,7 +149,7 @@ func (as AuthService) Login(
 
 	token, err := jwt.NewToken(*user, *app, as.tokenTTL)
 	if err != nil {
-		as.log.Error("failed to generate JWT token", slog.String("error", err.Error()))
+		as.log.Info("failed to generate JWT token", slog.String("error", err.Error()))
 
 		return "", fmt.Errorf("%s:%w", op, err)
 	}
@@ -166,7 +172,12 @@ func (as AuthService) IsAdmin(
 
 	_, err = as.userProvider.UserById(ctx, userID)
 	if err != nil {
-		log.Error("failed to get user", slog.Int("userId", userID))
+		if errors.Is(err, storage.ErrUserNotFound) {
+			log.Info("user doesn't exists", slog.String("error", err.Error()))
+
+			return false, fmt.Errorf("%s:%w", op, err)
+		}
+		log.Info("failed to get user", slog.String("error", err.Error()))
 
 		return false, fmt.Errorf("%s:%w", op, err)
 	}

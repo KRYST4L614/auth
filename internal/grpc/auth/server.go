@@ -1,7 +1,9 @@
 package authgrpc
 
 import (
+	"auth_server2/internal/storage"
 	"context"
+	"errors"
 	ssov1 "github.com/KRYST4L614/auth_service_protos/gen/go/sso"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -58,6 +60,14 @@ func (as *authServer) Login(
 
 	token, err := as.auth.Login(ctx, in.GetEmail(), in.GetPassword(), int(in.GetAppId()))
 	if err != nil {
+		if errors.Is(err, storage.ErrAppNotFound) {
+			return nil, status.Error(codes.InvalidArgument, "app with this id doesn't exists")
+		}
+
+		if errors.Is(err, storage.ErrUserNotFound) {
+			return nil, status.Error(codes.InvalidArgument, "user doesn't exists")
+		}
+
 		return nil, status.Error(codes.Internal, "failed to login")
 	}
 
@@ -76,6 +86,10 @@ func (as *authServer) Register(
 
 	userID, err := as.auth.Register(ctx, in.GetEmail(), in.GetPassword())
 	if err != nil {
+		if errors.Is(err, storage.ErrUserExists) {
+			return nil, status.Error(codes.InvalidArgument, "user with this email already exists")
+		}
+
 		return nil, status.Error(codes.Internal, "failed to registration")
 	}
 
@@ -93,6 +107,10 @@ func (as *authServer) IsAdmin(
 
 	isAdmin, err := as.auth.IsAdmin(ctx, int(in.GetUserId()))
 	if err != nil {
+		if errors.Is(err, storage.ErrUserNotFound) {
+			return nil, status.Error(codes.InvalidArgument, "user doesn't exists")
+		}
+
 		return nil, status.Error(codes.Internal, "failed to recognise user")
 	}
 

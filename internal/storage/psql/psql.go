@@ -3,9 +3,17 @@ package psql
 import (
 	"auth_server2/internal/config"
 	"auth_server2/internal/domain/models"
+	"auth_server2/internal/storage"
 	"context"
+	"errors"
 	"fmt"
+	"github.com/jackc/pgconn"
+	"github.com/jackc/pgx/v4"
 	"github.com/jackc/pgx/v4/pgxpool"
+)
+
+const (
+	duplicateKeyCode = "23505"
 )
 
 type Storage struct {
@@ -38,19 +46,24 @@ func (s *Storage) SaveUser(
 	ctx context.Context,
 	email string,
 	passHash []byte,
-) (int, error) {
-	var uid int
+) (*models.User, error) {
+	var user models.User
 
 	err := s.dbPool.QueryRow(
 		ctx,
-		`INSERT INTO users (email, passHash) VALUES ($1, $2) RETURNING *`, email, passHash,
-	).Scan(&uid)
+		`INSERT INTO users (email, pass_hash) VALUES ($1, $2) RETURNING *`, email, passHash,
+	).Scan(&user.ID, &user.Email, &user.PassHash)
 
 	if err != nil {
-		return 0, err
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr); pgErr.Code == duplicateKeyCode {
+			return nil, storage.ErrUserExists
+		}
+
+		return nil, err
 	}
 
-	return uid, nil
+	return &user, nil
 }
 
 func (s *Storage) UserByEmail(
@@ -65,6 +78,9 @@ func (s *Storage) UserByEmail(
 	).Scan(&user.ID, &user.Email, &user.PassHash)
 
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, storage.ErrUserNotFound
+		}
 		return nil, err
 	}
 
@@ -83,6 +99,10 @@ func (s *Storage) UserById(
 	).Scan(&user.ID, &user.Email, &user.PassHash)
 
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, storage.ErrUserNotFound
+		}
+
 		return nil, err
 	}
 
@@ -101,6 +121,10 @@ func (s *Storage) App(
 	).Scan(&app.ID, &app.Name, &app.Secret)
 
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, storage.ErrAppNotFound
+		}
+
 		return nil, err
 	}
 
