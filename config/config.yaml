@@ -1,0 +1,10 @@
+env: "local"
+db:
+  host: "localhost"
+  port: 1044
+  username: "changeMe"
+  password: "changeMe"
+  name: "auth_service_db"
+grpc:
+  port: 8080
+migrations_path: "./migrations"
