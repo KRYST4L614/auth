@@ -85,7 +85,7 @@ volumes:
       driver_opts:
         type: none
         o: bind
-        device: ./storage/postgresql/data/
+        device: ./data/
 
 networks:
     postgres:
