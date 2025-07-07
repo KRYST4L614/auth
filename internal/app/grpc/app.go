@@ -4,13 +4,14 @@ import (
 	authgrpc "auth_server2/internal/grpc/auth"
 	"context"
 	"fmt"
+	"log/slog"
+	"net"
+
 	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/logging"
 	"github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/recovery"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"log/slog"
-	"net"
 )
 
 type App struct {
@@ -20,6 +21,7 @@ type App struct {
 }
 
 func New(log *slog.Logger, authService authgrpc.Auth, port int) *App {
+	log = log.With("component", "app.grpc")
 	recoveryOpts := []recovery.Option{
 		recovery.WithRecoveryHandler(func(p any) (err error) {
 			log.Error("Recovered from panic", slog.Any("panic", p))

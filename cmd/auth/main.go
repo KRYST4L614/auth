@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 )
 
 const (
@@ -26,15 +27,23 @@ func main() {
 
 	application := app.New(log, *cfg)
 
-	go application.GRPCServer.MustRun()
+	go func() {
+		application.GRPCServer.MustRun()
+	}()
+
+	time.Sleep(1000 * time.Millisecond)
+
+	go func() {
+		application.HTTPServer.MustRun()
+	}()
 
 	<-stop
 
-	application.GRPCServer.Stop()
+	application.Stop()
+
 	log.Info("app gracefully stopped")
 }
 
-// setupLogger setup logger depends of environment value from config
 func setupLogger(env string) *slog.Logger {
 	var log *slog.Logger
 
