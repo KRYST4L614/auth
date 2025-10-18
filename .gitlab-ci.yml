@@ -1,31 +1,28 @@
 stages:
   - build
 
-.build-template: &build-template
+build-direct:
+  stage: build
   image: golang:1.24-alpine
   before_script:
-    - apk add --no-cache make protoc protobuf-dev
+    - apk add --no-cache protoc protobuf-dev
     - go version
-    - make --version
-  cache:
-    paths:
-      - go/pkg/mod/
-    key: "$CI_COMMIT_REF_SLUG"
-
-build:
-  stage: build
-  <<: *build-template
   script:
-    - echo "Building...."
-    - make dependencies
-    - make generate
-    - make build
+    - echo "Прямая сборка gRPC сервиса..."
+    - go mod download
+    - mkdir -p gen/go
+    - protoc -I ./proto ./proto/auth/auth.proto --go_out=gen/go --go_opt=paths=source_relative --go-grpc_out=gen/go --go-grpc_opt=paths=source_relative
+    - go build -o auth-service ./cmd/auth
+    - echo "Бинарник создан: auth-service"
     - ls -la auth-service
-    - echo "Build success!"
   artifacts:
     paths:
       - auth-service
       - gen/
-    expire_in: 1 day
+    expire_in: 1 week
   only:
-    - master
+    - main
+  cache:
+    paths:
+      - go/pkg/mod/
+    key: "$CI_COMMIT_REF_SLUG"
