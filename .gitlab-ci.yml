@@ -21,7 +21,7 @@ build-direct:
       - gen/
     expire_in: 1 week
   only:
-    - main
+    - master
   cache:
     paths:
       - go/pkg/mod/
