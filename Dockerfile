@@ -26,8 +26,6 @@ COPY --from=builder /auth-service .
 # Копируем конфиги
 COPY config ./config
 
-# # Копируем миграции если есть
-# COPY migrations ./migrations
 
 # Создаем непривилегированного пользователя
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup

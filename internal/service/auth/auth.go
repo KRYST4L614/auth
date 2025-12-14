@@ -15,6 +15,8 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+//go:generate mockgen -destination=mock_auth.go -package=auth . UserSaver,UserProvider,AppProvider
+
 var (
 	ErrInvalidCredentials = errors.New("invalid credentials")
 )

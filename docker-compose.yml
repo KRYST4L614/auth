@@ -112,18 +112,6 @@ services:
         retries: 3
         start_period: 40s
 
-  gitlab-runner:
-    image: gitlab/gitlab-runner:latest
-    container_name: gitlab-runner
-    restart: always
-    volumes:
-      - ./gitlab-runner/config:/etc/gitlab-runner
-      - /var/run/docker.sock:/var/run/docker.sock
-    networks:
-      - gitlab-net
-
-
-
 volumes:
     auth_service_db-data:
     pgadmin-data:
@@ -140,3 +128,8 @@ networks:
     gitlab-net:
     external:
       name: gitlab
+    gitlab:
+      driver: bridge
+      ipam:
+        config:
+          - subnet: 192.168.100.0/24

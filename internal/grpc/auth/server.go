@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 
-	authAPI "auth_server2/gen/go/auth"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	authAPI "auth_server2/gen/go/auth"
 	"auth_server2/internal/repo"
 )
 

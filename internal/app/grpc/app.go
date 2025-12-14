@@ -1,7 +1,6 @@
 package grpcapp
 
 import (
-	authgrpc "auth_server2/internal/grpc/auth"
 	"context"
 	"fmt"
 	"log/slog"
@@ -12,6 +11,8 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	authgrpc "auth_server2/internal/grpc/auth"
 )
 
 type App struct {
